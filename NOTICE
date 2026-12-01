@@ -1,0 +1,19 @@
+NOTICE
+
+The code in this repository is licensed under the MIT License (see LICENSE), with the
+following exception.
+
+NOT covered by the MIT License: the Eat the Chain icon and logo. All rights reserved.
+This covers these files and the artwork they contain or show:
+
+- app/Resources/AppIcon.png                          (app icon)
+- launch-animation/contact-sheet.png                 (frames of the logo animation)
+- launch-animation/preview-30fps.mp4                 (video of the logo animation)
+- the logo artwork data in the `LaunchLogo` enum (path commands, polygons, colours) in
+  app/Sources/Hello/LaunchTimeline.swift and
+  launch-animation/tool/Sources/frames/LaunchTimeline.swift
+
+The animation code around that data (timeline, easing, drawing, frame tool) is MIT.
+To reuse this project, replace the icon and the `LaunchLogo` values with your own.
+
+xtool, Swift and Apple's SDK are not included; each comes under its own licence and Apple's terms.

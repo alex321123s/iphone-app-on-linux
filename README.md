@@ -77,8 +77,9 @@ phone and reviewed; most of the code and scripts were written by the agent. This
 
 ## License
 
-MIT for the code, see [LICENSE](LICENSE). **Not covered by MIT:** the app icon (`app/Resources/AppIcon.png`) and the logo
-drawn by the launch animation are the Eat the Chain mark; use your own icon for your app.
+MIT for the code, see [LICENSE](LICENSE). **Not covered by MIT:** the Eat the Chain icon and logo: `app/Resources/AppIcon.png`,
+`launch-animation/contact-sheet.png`, `launch-animation/preview-30fps.mp4` and the `LaunchLogo` artwork data in both
+`LaunchTimeline.swift` files. Details in [NOTICE](NOTICE); use your own icon and logo for your app.
 xtool, Swift and Apple's SDK are not included; each comes under its own licence and Apple's terms.
 
 ---
