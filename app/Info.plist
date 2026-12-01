@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>ETC</string>
+	<key>CFBundleName</key>
+	<string>ETC</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.1.0</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.example.etc.urls</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>etc</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>4</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Für Fotos und Videos, die du in einer Kachel hochlädst.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Für Sprachnotizen in den Kacheln (z. B. Social: Idee einsprechen).</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Zum Auswählen von Fotos und Videos für eine Kachel.</string>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UIUserInterfaceStyle</key>
+	<string>Dark</string>
+</dict>
+</plist>

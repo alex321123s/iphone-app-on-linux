@@ -1,0 +1,16 @@
+name: test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Core tests (Linux, no iOS SDK)
+        run: cd app && ETC_CORE_ONLY=1 swift test
+      - name: Launch animation preview tool builds
+        run: cd launch-animation/tool && swift build
+      - name: Release scripts
+        run: (command -v python3 || (apt-get update -qq && apt-get install -y -qq python3 >/dev/null)) && python3 release/test_release.py

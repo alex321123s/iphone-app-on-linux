@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# ios-release ["changelog text"]: test, build an UNSIGNED .ipa with xtool, bump the version, publish it into a
+# SideStore/AltStore source (source.json) in $OUT. Never runs `xtool dev` (that would sign with your Apple ID).
+#
+# Settings (environment):
+#   OUT         folder your web server serves the source from (required), e.g. /srv/ios
+#   BASE_URL    public or private HTTPS URL of that folder, ending in / (required), e.g. https://server.example.ts.net:8449/ios/
+#   BUILD_HOST  optional ssh host that has the iOS SDK installed (build runs there); empty = build on this machine
+#   BUILD_DIR   project folder on BUILD_HOST (default: same path as here)
+#   SOURCE_NAME / DEVELOPER_NAME   shown in SideStore when source.json is created the first time
+set -euo pipefail
+P="$(cd "$(dirname "$0")/.." && pwd)"; R="$P/release"
+: "${OUT:?set OUT}"; : "${BASE_URL:?set BASE_URL}"
+NOTE="${1:-New version.}"
+BUILD_DIR="${BUILD_DIR:-$P}"
+mkdir -p "$OUT" "$P/tmp"
+
+read -r OLDV OLDB < <(python3 -I - "$OUT/source.json" <<'PY'
+import json,sys,os
+f=sys.argv[1]
+if os.path.exists(f):
+    v=json.load(open(f))["apps"][0]["versions"][0]; print(v["version"],v["buildVersion"])
+else: print("1.0.0 1")
+PY
+)
+NEWB=$((OLDB+1)); NEWV="${OLDV%.*}.$(( ${OLDV##*.} + 1 ))"
+echo "release: $OLDV ($OLDB) -> $NEWV ($NEWB)"
+
+# 1. unit tests (ETCCore, Linux) must pass before anything is built
+( . "$P/env.sh" && cd "$P/app" && ETC_CORE_ONLY=1 swift test > "$P/tmp/swift-test.log" 2>&1 ) || { tail -20 "$P/tmp/swift-test.log"; exit 1; }
+echo "swift test: $(grep -o 'Executed [0-9]* tests, with [0-9]* failures' "$P/tmp/swift-test.log" | tail -1)"
+
+# 2. bump the version in Info.plist
+python3 -I - "$P/app/Info.plist" "$NEWV" "$NEWB" <<'PY'
+import plistlib,sys
+f,v,b=sys.argv[1:]; d=plistlib.load(open(f,'rb'))
+d["CFBundleShortVersionString"]=v; d["CFBundleVersion"]=b
+plistlib.dump(d,open(f,'wb'))
+PY
+
+# 3. build the unsigned ipa (here, or on BUILD_HOST after syncing the sources)
+BUILD='. ./env.sh && cd app && xtool dev build -c release --ipa > ../tmp/ipa-build.log 2>&1 || { tail -20 ../tmp/ipa-build.log; exit 1; }'
+IPA="ETC-$NEWV.ipa"
+if [ -n "${BUILD_HOST:-}" ]; then
+  rsync -a --delete --exclude .build --exclude xtool/ --exclude tmp/ "$P/" "$BUILD_HOST:$BUILD_DIR/"
+  ssh "$BUILD_HOST" "cd '$BUILD_DIR' && $BUILD"
+  scp -q "$BUILD_HOST:$BUILD_DIR/app/xtool/Hello.ipa" "$OUT/$IPA.new"
+else
+  ( cd "$P" && bash -c "$BUILD" )
+  cp "$P/app/xtool/Hello.ipa" "$OUT/$IPA.new"
+fi
+
+# 4. check the ipa really carries the new version, then update source.json (atomic)
+python3 -I "$R/update_source.py" "$OUT/$IPA.new" "$OUT/source.json" "$BASE_URL" "$IPA" "$NEWV" "$NEWB" "$NOTE"
+mv "$OUT/$IPA.new" "$OUT/$IPA"
+cp "$OUT/$IPA" "$OUT/ETC.ipa.new" && mv "$OUT/ETC.ipa.new" "$OUT/ETC.ipa"   # stable name for a manual download link
+ls -1t "$OUT"/ETC-*.ipa 2>/dev/null | tail -n +6 | xargs -r rm -f          # keep the newest 5 versions
+
+# 5. check the published source over HTTPS
+curl -sf "${BASE_URL}source.json" | python3 -I "$R/validate_source.py" - && \
+curl -sf -o /dev/null -w "$IPA %{http_code} %{size_download} bytes\n" "${BASE_URL}$IPA"

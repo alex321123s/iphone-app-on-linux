@@ -1,0 +1,7 @@
+tmp/
+dl/
+.build/
+app/xtool/
+*.ipa
+*.xip
+__pycache__/
